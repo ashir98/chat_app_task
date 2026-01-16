@@ -18,7 +18,8 @@ class _ChatScreenState extends State<ChatScreen> {
   late ChatController _controller;
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _textController = TextEditingController();
-  bool _isSelecting = false;
+  
+  
 
   @override
   void initState() {
@@ -40,43 +41,29 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = Provider.of<ChatProvider>(context);
-    _controller = ChatController(provider);
+    return Consumer<ChatProvider>(
+      builder: (context, provider, child) {
+        _controller = ChatController(provider);
 
-    if (_isSelecting && !_controller.hasSelectedMessages) {
-      _isSelecting = false;
-    }
-
-    return Scaffold(
-      appBar: _isSelecting
-          ? SelectionAppBar(
-              selectedCount: provider.selectedCount,
-              onDelete: () {
-                _controller.deleteSelectedMessages();
-                setState(() => _isSelecting = false);
-              },
-              onCancel: () {
-                _controller.clearSelections();
-                setState(() => _isSelecting = false);
-              },
-            )
-          : AppBar(
-              title: const Text('Chat App'),
-              centerTitle: true,
-              backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
-            ),
-      body: Column(
-        children: [
-          Expanded(
-            child: Consumer<ChatProvider>(
-              builder: (context, provider, child) {
-                
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  _scrollToBottom();
-                });
-
-                return ListView.builder(
+        return Scaffold(
+          appBar: provider.selectedCount > 0
+              ? SelectionAppBar(
+                  selectedCount: provider.selectedCount,
+                  onDelete: () {
+                    _controller.deleteSelectedMessages();
+                  },
+                  onCancel: () {
+                    _controller.clearSelections();
+                  },
+                )
+              : AppBar(
+                  title: const Text('Chat Demo'),
+                  centerTitle: true,
+                ),
+          body: Column(
+            children: [
+              Expanded(
+                child: ListView.builder(
                   controller: _scrollController,
                   reverse: false,
                   padding: const EdgeInsets.all(8.0),
@@ -104,37 +91,34 @@ class _ChatScreenState extends State<ChatScreen> {
                       showDateHeader: showDateHeader,
                       onLongPress: () {
                         _controller.toggleMessageSelection(message.id);
-                        if (_controller.hasSelectedMessages) {
-                          setState(() => _isSelecting = true);
-                        }
                       },
                       isSelected: provider.isMessageSelected(message.id),
                     );
                   },
-                );
-              },
-            ),
-          ),
-          MessageBar(
-            onSend: (text) {
-              if (text.trim().isNotEmpty) {
-                _controller.sendMessage(text);
-                _textController.clear();
-              }
-            },
-            actions: [
-              if (_isSelecting)
-                IconButton(
-                  icon: const Icon(Icons.clear_all),
-                  onPressed: () {
-                    _controller.clearSelections();
-                    setState(() => _isSelecting = false);
-                  },
                 ),
+              ),
+              MessageBar(
+                onSend: (text) {
+                  if (text.trim().isNotEmpty) {
+                    _controller.sendMessage(text);
+                    _textController.clear();
+                  }
+                },
+                actions: [
+                  
+                  if (provider.selectedCount > 0)
+                    IconButton(
+                      icon: const Icon(Icons.clear_all),
+                      onPressed: () {
+                        _controller.clearSelections();
+                      },
+                    ),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
